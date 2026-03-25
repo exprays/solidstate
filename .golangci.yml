@@ -1,0 +1,62 @@
+## golangci-lint v1.x configuration for SolidState
+## Docs: https://golangci-lint.run/usage/configuration/
+
+run:
+  timeout: 5m
+  tests: true
+  modules-download-mode: readonly
+
+linters:
+  enable:
+    - errcheck        # check all errors are handled
+    - gosimple        # suggest simplifications
+    - govet           # go vet equivalent
+    - ineffassign     # detect ineffectual assignments
+    - staticcheck     # staticcheck suite
+    - unused          # detect unused code
+    - gofmt           # enforce gofmt formatting
+    - goimports       # enforce goimports
+    - misspell        # fix common misspellings
+    - revive          # drop-in replacement for golint
+    - exhaustive      # check exhaustiveness of enum switches
+    - noctx           # find HTTP requests without context
+    - bodyclose       # ensure HTTP response bodies are closed
+    - gocritic        # Go source code linter (many checks)
+    - prealloc        # suggest slice pre-allocation
+    - unconvert       # remove unnecessary type conversions
+    - unparam         # detect unused function parameters
+
+linters-settings:
+  govet:
+    enable-all: true
+
+  revive:
+    severity: warning
+    rules:
+      - name: exported
+        severity: warning
+      - name: unexported-return
+        severity: warning
+      - name: var-naming
+
+  gocritic:
+    enabled-tags:
+      - diagnostic
+      - performance
+      - style
+
+  exhaustive:
+    default-signifies-exhaustive: true
+
+issues:
+  exclude-rules:
+    # Allow unused parameters in test helpers.
+    - path: "_test\\.go"
+      linters:
+        - unparam
+    # Allow errcheck in defer statements (common pattern).
+    - source: "defer "
+      linters:
+        - errcheck
+  max-same-issues: 0
+  max-issues-per-linter: 0
