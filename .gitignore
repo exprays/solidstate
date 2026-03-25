@@ -8,6 +8,7 @@ coverage.html
 .vscode/
 *.swp
 *.swo
+/history
 
 # OS
 .DS_Store
