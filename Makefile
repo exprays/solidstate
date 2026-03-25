@@ -2,15 +2,17 @@
 ## Requires: Go 1.22+, golangci-lint
 
 BINARY     := solidstate
+KONSOLE    := konsole
 BUILD_DIR  := ./bin
 CMD        := ./cmd/solidstate
+KONSOLE_CMD:= ./cmd/konsole
 VERSION    ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo "dev")
 LDFLAGS    := -ldflags "-X main.version=$(VERSION)"
 GOFLAGS    :=
 
-.PHONY: all build clean test test-race test-cover lint fmt vet tidy run help
+.PHONY: all build build-konsole clean test test-race test-cover lint fmt vet tidy run run-konsole help
 
-all: lint test build   ## Run lint, test, and build (default target)
+all: lint test build build-konsole  ## Run lint, test, and build (default target)
 
 ## ---- Build ---------------------------------------------------------------- ##
 
@@ -18,6 +20,11 @@ build:                 ## Compile the solidstate binary into ./bin/
 	@mkdir -p $(BUILD_DIR)
 	go build $(LDFLAGS) $(GOFLAGS) -o $(BUILD_DIR)/$(BINARY) $(CMD)
 	@echo "Built $(BUILD_DIR)/$(BINARY) ($(VERSION))"
+
+build-konsole:         ## Compile the konsole client into ./bin/
+	@mkdir -p $(BUILD_DIR)
+	go build $(LDFLAGS) $(GOFLAGS) -o $(BUILD_DIR)/$(KONSOLE) $(KONSOLE_CMD)
+	@echo "Built $(BUILD_DIR)/$(KONSOLE) ($(VERSION))"
 
 ## ---- Testing -------------------------------------------------------------- ##
 
@@ -51,6 +58,9 @@ tidy:                  ## Tidy and verify the module graph
 
 run:                   ## Start the server with development defaults
 	go run $(CMD) server --log-format text --log-level debug
+
+run-konsole:           ## Launch the Konsole interactive client
+	go run $(KONSOLE_CMD)
 
 clean:                 ## Remove build artefacts
 	rm -rf $(BUILD_DIR) coverage.out coverage.html
