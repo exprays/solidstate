@@ -35,13 +35,14 @@ func EncodeKey(userKey []byte, revision uint64) []byte {
 
 // DecodeKey splits an internal key into its user key and revision components.
 func DecodeKey(internalKey []byte) (userKey []byte, revision uint64, err error) {
-	if len(internalKey) < 10 { // minimum: 1 byte key + 1 separator + 8 revision
+	// Minimum: 0 byte key + 1 separator + 8 revision = 9 bytes.
+	if len(internalKey) < 9 {
 		return nil, 0, ErrInvalidKey
 	}
 
-	// Find the separator — scan from the end (separator is at len-9).
+	// The separator is always at position len-9 (9 bytes from the end).
 	sepIdx := len(internalKey) - 9
-	if sepIdx < 0 || internalKey[sepIdx] != separator {
+	if internalKey[sepIdx] != separator {
 		return nil, 0, ErrInvalidKey
 	}
 
