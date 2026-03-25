@@ -21,3 +21,6 @@ __debug_bin*
 .env
 .env.*
 !.env.example
+
+#tests
+tests
