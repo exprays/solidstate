@@ -16,6 +16,7 @@ import (
 	"github.com/solidstate-db/solidstate/internal/kvstore"
 	"github.com/solidstate-db/solidstate/internal/logger"
 	"github.com/solidstate-db/solidstate/internal/server"
+	"github.com/solidstate-db/solidstate/internal/storage"
 )
 
 var version = "dev" // overridden at build time with -ldflags
@@ -37,6 +38,8 @@ func main() {
 }
 
 // ---- server sub-command --------------------------------------------------- //
+
+var dataDir string // persistent storage directory (empty = in-memory only)
 
 func serverCmd() *cobra.Command {
 	cfg := config.Default()
@@ -63,6 +66,7 @@ func serverCmd() *cobra.Command {
 	f.StringVar(&cfg.Logging.Format, "log-format", cfg.Logging.Format, "Log format (json|text)")
 	f.StringVar(&cfg.Sentry.DSN, "sentry-dsn", "", "Sentry DSN for error reporting (optional)")
 	f.StringVar(&cfg.Sentry.Environment, "sentry-env", cfg.Sentry.Environment, "Sentry environment label")
+	f.StringVar(&dataDir, "data-dir", "", "Persistent data directory (enables WAL+LSM durable storage)")
 
 	return cmd
 }
@@ -74,7 +78,25 @@ func runServer(cfg *config.Server) error {
 	}
 	defer log.Sync()
 
-	store := kvstore.New()
+	// Choose storage backend.
+	var store kvstore.KVStore
+
+	if dataDir != "" {
+		// Phase 2: durable storage engine (WAL + memtable + SST + LSM).
+		engine, err := storage.Open(storage.EngineOptions{
+			Dir:            dataDir,
+			WALSyncOnWrite: true,
+		})
+		if err != nil {
+			return fmt.Errorf("storage engine: %w", err)
+		}
+		store = engine
+		log.Info("using durable storage engine")
+	} else {
+		// Phase 1: in-memory store (no persistence).
+		store = kvstore.New()
+		log.Info("using in-memory store (no persistence)")
+	}
 	defer store.Close()
 
 	srv := server.New(cfg, log, store)

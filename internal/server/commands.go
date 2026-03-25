@@ -13,7 +13,7 @@ import (
 
 // cmdPing handles: PING [message]
 // Returns PONG, or echoes back the optional message as a BulkString.
-func cmdPing(_ *kvstore.Store, args []rack.Value) rack.Value {
+func cmdPing(_ kvstore.KVStore, args []rack.Value) rack.Value {
 	if len(args) == 1 {
 		return rack.SimpleString("PONG")
 	}
@@ -27,7 +27,7 @@ func cmdPing(_ *kvstore.Store, args []rack.Value) rack.Value {
 // ---- ECHO ----------------------------------------------------------------- //
 
 // cmdEcho handles: ECHO message
-func cmdEcho(_ *kvstore.Store, args []rack.Value) rack.Value {
+func cmdEcho(_ kvstore.KVStore, args []rack.Value) rack.Value {
 	if len(args) != 2 {
 		return rack.NewErrorf(rack.ErrCodeSyntax, "wrong number of arguments for 'ECHO'").ToValue()
 	}
@@ -41,7 +41,7 @@ func cmdEcho(_ *kvstore.Store, args []rack.Value) rack.Value {
 // ---- SET ------------------------------------------------------------------ //
 
 // cmdSet handles: SET key value [EX seconds | PX milliseconds | EXAT unix-sec | PXAT unix-ms | KEEPTTL] [NX | XX]
-func cmdSet(store *kvstore.Store, args []rack.Value) rack.Value {
+func cmdSet(store kvstore.KVStore, args []rack.Value) rack.Value {
 	if len(args) < 3 {
 		return rack.NewErrorf(rack.ErrCodeSyntax, "wrong number of arguments for 'SET'").ToValue()
 	}
@@ -128,7 +128,7 @@ func cmdSet(store *kvstore.Store, args []rack.Value) rack.Value {
 // ---- GET ------------------------------------------------------------------ //
 
 // cmdGet handles: GET key
-func cmdGet(store *kvstore.Store, args []rack.Value) rack.Value {
+func cmdGet(store kvstore.KVStore, args []rack.Value) rack.Value {
 	if len(args) != 2 {
 		return rack.NewErrorf(rack.ErrCodeSyntax, "wrong number of arguments for 'GET'").ToValue()
 	}
@@ -146,7 +146,7 @@ func cmdGet(store *kvstore.Store, args []rack.Value) rack.Value {
 // ---- DEL ------------------------------------------------------------------ //
 
 // cmdDel handles: DEL key [key ...]
-func cmdDel(store *kvstore.Store, args []rack.Value) rack.Value {
+func cmdDel(store kvstore.KVStore, args []rack.Value) rack.Value {
 	if len(args) < 2 {
 		return rack.NewErrorf(rack.ErrCodeSyntax, "wrong number of arguments for 'DEL'").ToValue()
 	}
@@ -165,7 +165,7 @@ func cmdDel(store *kvstore.Store, args []rack.Value) rack.Value {
 // ---- EXISTS --------------------------------------------------------------- //
 
 // cmdExists handles: EXISTS key [key ...]
-func cmdExists(store *kvstore.Store, args []rack.Value) rack.Value {
+func cmdExists(store kvstore.KVStore, args []rack.Value) rack.Value {
 	if len(args) < 2 {
 		return rack.NewErrorf(rack.ErrCodeSyntax, "wrong number of arguments for 'EXISTS'").ToValue()
 	}
@@ -184,7 +184,7 @@ func cmdExists(store *kvstore.Store, args []rack.Value) rack.Value {
 // ---- EXPIRE --------------------------------------------------------------- //
 
 // cmdExpire handles: EXPIRE key seconds
-func cmdExpire(store *kvstore.Store, args []rack.Value) rack.Value {
+func cmdExpire(store kvstore.KVStore, args []rack.Value) rack.Value {
 	if len(args) != 3 {
 		return rack.NewErrorf(rack.ErrCodeSyntax, "wrong number of arguments for 'EXPIRE'").ToValue()
 	}
@@ -206,7 +206,7 @@ func cmdExpire(store *kvstore.Store, args []rack.Value) rack.Value {
 // ---- TTL ------------------------------------------------------------------ //
 
 // cmdTTL handles: TTL key  → returns remaining seconds (-1 no expiry, -2 missing)
-func cmdTTL(store *kvstore.Store, args []rack.Value) rack.Value {
+func cmdTTL(store kvstore.KVStore, args []rack.Value) rack.Value {
 	if len(args) != 2 {
 		return rack.NewErrorf(rack.ErrCodeSyntax, "wrong number of arguments for 'TTL'").ToValue()
 	}
@@ -228,7 +228,7 @@ func cmdTTL(store *kvstore.Store, args []rack.Value) rack.Value {
 // ---- PTTL ----------------------------------------------------------------- //
 
 // cmdPTTL handles: PTTL key  → returns remaining milliseconds
-func cmdPTTL(store *kvstore.Store, args []rack.Value) rack.Value {
+func cmdPTTL(store kvstore.KVStore, args []rack.Value) rack.Value {
 	if len(args) != 2 {
 		return rack.NewErrorf(rack.ErrCodeSyntax, "wrong number of arguments for 'PTTL'").ToValue()
 	}
@@ -250,7 +250,7 @@ func cmdPTTL(store *kvstore.Store, args []rack.Value) rack.Value {
 // ---- PERSIST -------------------------------------------------------------- //
 
 // cmdPersist handles: PERSIST key
-func cmdPersist(store *kvstore.Store, args []rack.Value) rack.Value {
+func cmdPersist(store kvstore.KVStore, args []rack.Value) rack.Value {
 	if len(args) != 2 {
 		return rack.NewErrorf(rack.ErrCodeSyntax, "wrong number of arguments for 'PERSIST'").ToValue()
 	}
@@ -267,7 +267,7 @@ func cmdPersist(store *kvstore.Store, args []rack.Value) rack.Value {
 // ---- KEYS ----------------------------------------------------------------- //
 
 // cmdKeys handles: KEYS *  (only wildcard '*' supported in Phase 1)
-func cmdKeys(store *kvstore.Store, args []rack.Value) rack.Value {
+func cmdKeys(store kvstore.KVStore, args []rack.Value) rack.Value {
 	if len(args) != 2 {
 		return rack.NewErrorf(rack.ErrCodeSyntax, "wrong number of arguments for 'KEYS'").ToValue()
 	}
@@ -289,7 +289,7 @@ func cmdKeys(store *kvstore.Store, args []rack.Value) rack.Value {
 // ---- FLUSHALL ------------------------------------------------------------- //
 
 // cmdFlushAll handles: FLUSHALL
-func cmdFlushAll(store *kvstore.Store, args []rack.Value) rack.Value {
+func cmdFlushAll(store kvstore.KVStore, args []rack.Value) rack.Value {
 	_ = args
 	store.FlushAll()
 	return rack.SimpleString("OK")
@@ -298,14 +298,14 @@ func cmdFlushAll(store *kvstore.Store, args []rack.Value) rack.Value {
 // ---- DBSIZE --------------------------------------------------------------- //
 
 // cmdDBSize handles: DBSIZE
-func cmdDBSize(store *kvstore.Store, _ []rack.Value) rack.Value {
+func cmdDBSize(store kvstore.KVStore, _ []rack.Value) rack.Value {
 	return rack.IntegerValue(int64(store.Len()))
 }
 
 // ---- COMMAND -------------------------------------------------------------- //
 
 // cmdCommand handles: COMMAND  (returns a simple OK — full introspection in later phases)
-func cmdCommand(_ *kvstore.Store, _ []rack.Value) rack.Value {
+func cmdCommand(_ kvstore.KVStore, _ []rack.Value) rack.Value {
 	return rack.SimpleString("OK")
 }
 

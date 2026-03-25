@@ -14,16 +14,16 @@ import (
 
 // CommandFunc is the signature every command handler must implement.
 // args contains the command arguments (args[0] is the command name, uppercased).
-type CommandFunc func(store *kvstore.Store, args []rack.Value) rack.Value
+type CommandFunc func(store kvstore.KVStore, args []rack.Value) rack.Value
 
 // Dispatcher routes incoming RACK command arrays to registered CommandFuncs.
 type Dispatcher struct {
 	commands map[string]CommandFunc
-	store    *kvstore.Store
+	store    kvstore.KVStore
 }
 
 // NewDispatcher constructs a Dispatcher pre-loaded with all built-in commands.
-func NewDispatcher(store *kvstore.Store) *Dispatcher {
+func NewDispatcher(store kvstore.KVStore) *Dispatcher {
 	d := &Dispatcher{
 		commands: make(map[string]CommandFunc),
 		store:    store,

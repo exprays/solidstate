@@ -28,7 +28,7 @@ const (
 type Server struct {
 	cfg        *config.Server
 	log        *logger.Logger
-	store      *kvstore.Store
+	store      kvstore.KVStore
 	dispatcher *Dispatcher
 
 	listener       net.Listener
@@ -41,7 +41,7 @@ type Server struct {
 }
 
 // New constructs a Server. Call Start() to begin accepting connections.
-func New(cfg *config.Server, log *logger.Logger, store *kvstore.Store) *Server {
+func New(cfg *config.Server, log *logger.Logger, store kvstore.KVStore) *Server {
 	return &Server{
 		cfg:            cfg,
 		log:            log.Named("server"),
