@@ -33,9 +33,9 @@ func TestLevelBudget(t *testing.T) {
 		expect int64
 	}{
 		{0, 0},
-		{1, 10 * 1024 * 1024},
-		{2, 100 * 1024 * 1024},
-		{3, 1024 * 1024 * 1024},
+		{1, 10 * 1024 * 1024},           // 10 MB
+		{2, 100 * 1024 * 1024},          // 100 MB
+		{3, 1000 * 1024 * 1024},         // 1000 MB (10 * 100 MB)
 	}
 	for _, tt := range tests {
 		got := LevelBudget(tt.level)
@@ -174,9 +174,9 @@ func TestTree_Compact_Deduplication(t *testing.T) {
 	}
 
 	reader, _ := sst.OpenReader(newFiles[0])
-	// Should have 4 unique keys (dup deduplicated).
-	if reader.Count() != 4 {
-		t.Errorf("expected 4 entries after dedup, got %d", reader.Count())
+	// Should have 5 unique keys: dup (deduped), unique-1, unique-2, z1, z2.
+	if reader.Count() != 5 {
+		t.Errorf("expected 5 entries after dedup, got %d", reader.Count())
 	}
 }
 
