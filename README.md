@@ -38,15 +38,15 @@ docker run -p 6379:6379 solidstate:dev
 
 ### Environment Variables
 
-| Variable | Default | Description |
-|---|---|---|
-| `SOLIDSTATE_BIND_ADDR` | `0.0.0.0:6379` | TCP listen address |
-| `SOLIDSTATE_NODE_ID` | hostname | Unique node identifier |
-| `SOLIDSTATE_LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error` |
-| `SOLIDSTATE_LOG_FORMAT` | `json` | `json` or `text` |
-| `SOLIDSTATE_MAX_CONNECTIONS` | `0` (unlimited) | Max concurrent clients |
-| `SOLIDSTATE_SENTRY_DSN` | — | Sentry DSN (optional) |
-| `SOLIDSTATE_SENTRY_ENV` | `development` | Sentry environment label |
+| Variable                     | Default         | Description                      |
+| ---------------------------- | --------------- | -------------------------------- |
+| `SOLIDSTATE_BIND_ADDR`       | `0.0.0.0:6379`  | TCP listen address               |
+| `SOLIDSTATE_NODE_ID`         | hostname        | Unique node identifier           |
+| `SOLIDSTATE_LOG_LEVEL`       | `info`          | `debug`, `info`, `warn`, `error` |
+| `SOLIDSTATE_LOG_FORMAT`      | `json`          | `json` or `text`                 |
+| `SOLIDSTATE_MAX_CONNECTIONS` | `0` (unlimited) | Max concurrent clients           |
+| `SOLIDSTATE_SENTRY_DSN`      | —               | Sentry DSN (optional)            |
+| `SOLIDSTATE_SENTRY_ENV`      | `development`   | Sentry environment label         |
 
 ---
 
@@ -63,39 +63,39 @@ RACK (Reliable Async Communication Kit) is SolidState's native binary wire proto
 +--------+-------------------+
 ```
 
-| Type | Byte | Encoding |
-|---|---|---|
-| SimpleString | `+` | `+` \| 4B len \| payload \| CRLF |
-| Error | `-` | `-` \| 4B len \| payload \| CRLF |
-| Integer | `:` | `:` \| 8B int64 BE |
-| BulkString | `$` | `$` \| 4B len \| payload (null: len=0xFFFFFFFF) |
-| Array | `*` | `*` \| 4B count \| elements |
-| Null | `_` | `_` |
-| Boolean | `#` | `#` \| 0x01 or 0x00 |
-| Double | `%` | `%` \| 8B float64 IEEE 754 BE |
-| Map | `\|` | `\|` \| 4B pair-count \| key-val pairs |
-| Push | `>` | `>` \| 4B count \| elements |
+| Type         | Byte | Encoding                                        |
+| ------------ | ---- | ----------------------------------------------- |
+| SimpleString | `+`  | `+` \| 4B len \| payload \| CRLF                |
+| Error        | `-`  | `-` \| 4B len \| payload \| CRLF                |
+| Integer      | `:`  | `:` \| 8B int64 BE                              |
+| BulkString   | `$`  | `$` \| 4B len \| payload (null: len=0xFFFFFFFF) |
+| Array        | `*`  | `*` \| 4B count \| elements                     |
+| Null         | `_`  | `_`                                             |
+| Boolean      | `#`  | `#` \| 0x01 or 0x00                             |
+| Double       | `%`  | `%` \| 8B float64 IEEE 754 BE                   |
+| Map          | `\|` | `\|` \| 4B pair-count \| key-val pairs          |
+| Push         | `>`  | `>` \| 4B count \| elements                     |
 
 ---
 
 ## Supported Commands (Phase 1)
 
-| Command | Syntax |
-|---|---|
-| PING | `PING [message]` |
-| ECHO | `ECHO message` |
-| SET | `SET key value [EX s] [PX ms] [EXAT unix] [PXAT unix-ms] [NX\|XX] [KEEPTTL]` |
-| GET | `GET key` |
-| DEL | `DEL key [key ...]` |
-| EXISTS | `EXISTS key [key ...]` |
-| EXPIRE | `EXPIRE key seconds` |
-| TTL | `TTL key` |
-| PTTL | `PTTL key` |
-| PERSIST | `PERSIST key` |
-| KEYS | `KEYS *` |
-| DBSIZE | `DBSIZE` |
-| FLUSHALL | `FLUSHALL` |
-| COMMAND | `COMMAND` |
+| Command  | Syntax                                                                       |
+| -------- | ---------------------------------------------------------------------------- |
+| PING     | `PING [message]`                                                             |
+| ECHO     | `ECHO message`                                                               |
+| SET      | `SET key value [EX s] [PX ms] [EXAT unix] [PXAT unix-ms] [NX\|XX] [KEEPTTL]` |
+| GET      | `GET key`                                                                    |
+| DEL      | `DEL key [key ...]`                                                          |
+| EXISTS   | `EXISTS key [key ...]`                                                       |
+| EXPIRE   | `EXPIRE key seconds`                                                         |
+| TTL      | `TTL key`                                                                    |
+| PTTL     | `PTTL key`                                                                   |
+| PERSIST  | `PERSIST key`                                                                |
+| KEYS     | `KEYS *`                                                                     |
+| DBSIZE   | `DBSIZE`                                                                     |
+| FLUSHALL | `FLUSHALL`                                                                   |
+| COMMAND  | `COMMAND`                                                                    |
 
 ---
 
@@ -137,11 +137,11 @@ solidstate/
 
 ## Roadmap
 
-| Phase | Focus | Status |
-|---|---|---|
-| 1 | Foundation, RACK Protocol, In-memory KV | ✅ Done |
-| 2 | WAL, LSM-tree, MVCC storage engine | 🔜 |
-| 3 | Raft consensus (from scratch) | 🔜 |
-| 4 | Multi-protocol API (gRPC, HTTP, RESP3) | 🔜 |
-| 5 | Data structures, CRDTs, observability | 🔜 |
-| 6 | Security, chaos testing, Kubernetes | 🔜 |
+| Phase | Focus                                   | Status  |
+| ----- | --------------------------------------- | ------- |
+| 1     | Foundation, RACK Protocol, In-memory KV | ✅ Done |
+| 2     | WAL, LSM-tree, MVCC storage engine      | ✅ Done |
+| 3     | Raft consensus (from scratch)           | 🔜      |
+| 4     | Multi-protocol API (gRPC, HTTP, RESP3)  | 🔜      |
+| 5     | Data structures, CRDTs, observability   | 🔜      |
+| 6     | Security, chaos testing, Kubernetes     | 🔜      |
