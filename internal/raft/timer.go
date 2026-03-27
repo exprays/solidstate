@@ -32,23 +32,6 @@ func newElectionTimer(minTicks, maxTicks int, rng *rand.Rand) *electionTimer {
 }
 
 // tick advances the timer by one logical tick and returns true when the
-// election timeout has been reached.
-func (t *electionTimer) tick() bool {
-	t.elapsed++
-	return t.elapsed >= t.timeout
-}
-
-// reset randomises the timeout and resets the elapsed counter.
-// Must be called on receiving a heartbeat or granting a vote.
-func (t *electionTimer) reset() {
-	span := t.maxTicks - t.minTicks
-	if span <= 0 {
-		t.timeout = t.minTicks
-	} else {
-		t.timeout = t.minTicks + t.rng.Intn(span)
-	}
-	t.elapsed = 0
-}
 
 // resetAdaptive widens the max window by delta ticks (up to a ceiling).
 // Called when a candidate loses an election to avoid immediately clashing again.
@@ -67,13 +50,4 @@ func (t *electionTimer) shrinkAdaptive(baseMax int) {
 	if t.maxTicks > baseMax {
 		t.maxTicks = baseMax
 	}
-}
-
-// remaining returns the ticks until the next timeout.
-func (t *electionTimer) remaining() int {
-	r := t.timeout - t.elapsed
-	if r < 0 {
-		return 0
-	}
-	return r
 }
