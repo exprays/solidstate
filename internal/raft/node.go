@@ -45,16 +45,16 @@ type RaftNode struct {
 	pendingConf *Entry // queued config change waiting for application
 
 	// ── Candidate state ────────────────────────────────────────────────────
-	votes       *quorumVotes // nil when not a candidate
-	preVotes    *quorumVotes // nil when not in pre-vote phase
-	inPreVote   bool
+	votes     *quorumVotes // nil when not a candidate
+	preVotes  *quorumVotes // nil when not in pre-vote phase
+	inPreVote bool
 
 	// ── Configuration ──────────────────────────────────────────────────────
 	cfg    ClusterConfig
 	cfgCfg Config // node config (timeouts, etc.)
 
 	// ── Timers ─────────────────────────────────────────────────────────────
-	electionTimer  *electionTimer
+	electionTimer    *electionTimer
 	heartbeatElapsed int
 
 	// ── Pending snapshot ───────────────────────────────────────────────────
@@ -1208,13 +1208,3 @@ func hashNodeID(id NodeID) uint64 {
 	}
 	return h
 }
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Errors
-// ─────────────────────────────────────────────────────────────────────────────
-
-// ErrNotLeader is returned when a write operation is attempted on a non-leader.
-var ErrNotLeader = fmt.Errorf("raft: not leader")
-
-// ErrCompacted is returned when an operation requires an already-compacted log entry.
-var ErrCompacted = fmt.Errorf("raft: log compacted")
