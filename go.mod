@@ -5,6 +5,7 @@ go 1.22
 require (
 	github.com/chzyer/readline v1.5.1
 	github.com/getsentry/sentry-go v0.27.0
+	github.com/klauspost/compress v1.16.0
 	github.com/spf13/cobra v1.8.0
 	go.uber.org/zap v1.27.0
 )
