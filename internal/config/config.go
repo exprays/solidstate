@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -22,6 +23,12 @@ type Server struct {
 
 	// Sentry configures error reporting.
 	Sentry SentryConfig
+
+	// Raft contains Raft-specific tunables.
+	Raft RaftConfig
+
+	// Cluster holds cluster topology settings.
+	Cluster ClusterConfig
 }
 
 // NodeConfig holds per-node identity settings.
@@ -71,6 +78,48 @@ type SentryConfig struct {
 	FlushTimeout time.Duration
 }
 
+// RaftConfig holds Raft-specific tunables.
+type RaftConfig struct {
+	// DataDir is where WAL segments and snapshots are stored.
+	DataDir string
+
+	// ElectionTickMin is the minimum election timeout in logical ticks.
+	ElectionTickMin int
+
+	// ElectionTickMax is the maximum election timeout in logical ticks.
+	ElectionTickMax int
+
+	// HeartbeatTick is the leader heartbeat interval in logical ticks.
+	HeartbeatTick int
+
+	// TickInterval is the real-time duration of one logical tick.
+	TickInterval time.Duration
+
+	// MaxAppendEntries caps entries per AppendEntries RPC.
+	MaxAppendEntries int
+
+	// SnapshotThreshold triggers a snapshot every N committed entries.
+	SnapshotThreshold uint64
+
+	// PreVote enables the Pre-Vote extension.
+	PreVote bool
+
+	// CheckQuorum enables leader step-down on quorum loss.
+	CheckQuorum bool
+}
+
+// ClusterConfig holds cluster topology settings.
+type ClusterConfig struct {
+	// Peers is the initial peer list: "nodeID=addr,nodeID=addr"
+	Peers string
+
+	// BootstrapMode: "single", "join", or "restart".
+	BootstrapMode string
+
+	// JoinAddr is the address of a peer to join (BootstrapMode=join).
+	JoinAddr string
+}
+
 // Default returns a Server populated with sensible defaults.
 func Default() *Server {
 	hostname, _ := os.Hostname()
@@ -93,6 +142,18 @@ func Default() *Server {
 			Release:      "solidstate@dev",
 			FlushTimeout: 2 * time.Second,
 		},
+		Raft: RaftConfig{
+			DataDir:           "data",
+			ElectionTickMin:   10,
+			ElectionTickMax:   20,
+			HeartbeatTick:     1,
+			TickInterval:      10 * time.Millisecond,
+			MaxAppendEntries:  64,
+			SnapshotThreshold: 10000,
+			PreVote:           true,
+			CheckQuorum:       true,
+		},
+		Cluster: ClusterConfig{BootstrapMode: "single"},
 	}
 }
 
@@ -108,6 +169,13 @@ func Default() *Server {
 //	SOLIDSTATE_SENTRY_DSN         e.g. "https://..."
 //	SOLIDSTATE_SENTRY_ENV         e.g. "production"
 //	SOLIDSTATE_SENTRY_RELEASE     e.g. "solidstate@1.0.0"
+//	SOLIDSTATE_RAFT_DATA_DIR      e.g. "data"
+//	SOLIDSTATE_RAFT_PEERS         e.g. "node1=addr1,node2=addr2"
+//	SOLIDSTATE_RAFT_ELECTION_TICK e.g. "10"
+//	SOLIDSTATE_RAFT_HEARTBEAT_TICK e.g. "1"
+//	SOLIDSTATE_RAFT_BOOTSTRAP     e.g. "single"
+//	SOLIDSTATE_RAFT_JOIN_ADDR     e.g. "addr"
+//	SOLIDSTATE_RAFT_PREVOTE       e.g. "true"
 func FromEnv(cfg *Server) error {
 	if v := os.Getenv("SOLIDSTATE_BIND_ADDR"); v != "" {
 		cfg.Network.BindAddr = v
@@ -137,6 +205,37 @@ func FromEnv(cfg *Server) error {
 	if v := os.Getenv("SOLIDSTATE_SENTRY_RELEASE"); v != "" {
 		cfg.Sentry.Release = v
 	}
+	// Raft env vars.
+	if v := os.Getenv("SOLIDSTATE_RAFT_DATA_DIR"); v != "" {
+		cfg.Raft.DataDir = v
+	}
+	if v := os.Getenv("SOLIDSTATE_RAFT_PEERS"); v != "" {
+		cfg.Cluster.Peers = v
+	}
+	if v := os.Getenv("SOLIDSTATE_RAFT_ELECTION_TICK"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil {
+			return fmt.Errorf("config: invalid SOLIDSTATE_RAFT_ELECTION_TICK: %w", err)
+		}
+		cfg.Raft.ElectionTickMin = n
+		cfg.Raft.ElectionTickMax = n * 2
+	}
+	if v := os.Getenv("SOLIDSTATE_RAFT_HEARTBEAT_TICK"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil {
+			return fmt.Errorf("config: invalid SOLIDSTATE_RAFT_HEARTBEAT_TICK: %w", err)
+		}
+		cfg.Raft.HeartbeatTick = n
+	}
+	if v := os.Getenv("SOLIDSTATE_RAFT_BOOTSTRAP"); v != "" {
+		cfg.Cluster.BootstrapMode = v
+	}
+	if v := os.Getenv("SOLIDSTATE_RAFT_JOIN_ADDR"); v != "" {
+		cfg.Cluster.JoinAddr = v
+	}
+	if v := os.Getenv("SOLIDSTATE_RAFT_PREVOTE"); v != "" {
+		cfg.Raft.PreVote = strings.ToLower(v) == "true"
+	}
 	return nil
 }
 
@@ -154,6 +253,12 @@ func Validate(cfg *Server) error {
 	}
 	if cfg.Network.ReadTimeout <= 0 {
 		return fmt.Errorf("config: read timeout must be positive")
+	}
+	if cfg.Raft.DataDir == "" {
+		return fmt.Errorf("config: raft data dir must not be empty")
+	}
+	if cfg.Raft.HeartbeatTick >= cfg.Raft.ElectionTickMin {
+		return fmt.Errorf("config: HeartbeatTick must be < ElectionTickMin")
 	}
 	return nil
 }

@@ -1,70 +1,64 @@
-## SolidState — top-level Makefile
-## Requires: Go 1.22+, golangci-lint
+.PHONY: build run test test-raft sim lint proto clean
 
-BINARY     := solidstate
-KONSOLE    := konsole
-BUILD_DIR  := ./bin
-CMD        := ./cmd/solidstate
-KONSOLE_CMD:= ./cmd/konsole
-VERSION    ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo "dev")
-LDFLAGS    := -ldflags "-X main.version=$(VERSION)"
-GOFLAGS    :=
+BINARY   := solidstate
+PKG      := github.com/solidstate-db/solidstate
+CMD      := ./cmd/solidstate
 
-.PHONY: all build build-konsole clean test test-race test-cover lint fmt vet tidy run run-konsole help
+build:
+	go build -o bin/$(BINARY) $(CMD)
 
-all: lint test build build-konsole  ## Run lint, test, and build (default target)
+run: build
+	./bin/$(BINARY)
 
-## ---- Build ---------------------------------------------------------------- ##
+# Run all tests.
+test:
+	go test ./... -race -timeout 120s
 
-build:                 ## Compile the solidstate binary into ./bin/
-	@mkdir -p $(BUILD_DIR)
-	go build $(LDFLAGS) $(GOFLAGS) -o $(BUILD_DIR)/$(BINARY) $(CMD)
-	@echo "Built $(BUILD_DIR)/$(BINARY) ($(VERSION))"
+# Run only raft package unit tests.
+test-raft:
+	go test ./internal/raft/... -race -v -timeout 60s
 
-build-konsole:         ## Compile the konsole client into ./bin/
-	@mkdir -p $(BUILD_DIR)
-	go build $(LDFLAGS) $(GOFLAGS) -o $(BUILD_DIR)/$(KONSOLE) $(KONSOLE_CMD)
-	@echo "Built $(BUILD_DIR)/$(KONSOLE) ($(VERSION))"
+# Run deterministic simulation tests.
+sim:
+	go test ./internal/raft/sim/... -race -v -timeout 120s
 
-## ---- Testing -------------------------------------------------------------- ##
+# Run WAL raft-log tests.
+test-wal:
+	go test ./internal/storage/wal/... -race -v
 
-test:                  ## Run all tests (no race detector)
-	go test ./... -count=1 -timeout 120s
-
-test-race:             ## Run all tests with the race detector
-	go test -race ./... -count=1 -timeout 120s
-
-test-cover:            ## Run tests and emit coverage HTML
-	go test -coverprofile=coverage.out ./...
-	go tool cover -html=coverage.out -o coverage.html
-	@echo "Coverage report: coverage.html"
-
-## ---- Code quality --------------------------------------------------------- ##
-
-lint:                  ## Run golangci-lint (install: go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest)
+lint:
 	golangci-lint run ./...
 
-fmt:                   ## Format all Go source files
-	gofmt -w -s .
+# Regenerate protobuf stubs (requires protoc + protoc-gen-go + protoc-gen-go-grpc).
+proto:
+	protoc --go_out=. --go_opt=paths=source_relative \
+	       --go-grpc_out=. --go-grpc_opt=paths=source_relative \
+	       proto/raft/raft.proto
 
-vet:                   ## Run go vet
-	go vet ./...
+clean:
+	rm -rf bin/ data/
+```
 
-tidy:                  ## Tidy and verify the module graph
-	go mod tidy
-	go mod verify
+---
 
-## ---- Dev helpers ---------------------------------------------------------- ##
+## `go.mod` *(changed — new dependencies)*
+```
+module github.com/solidstate-db/solidstate
 
-run:                   ## Start the server with development defaults
-	go run $(CMD) server --log-format text --log-level debug
+go 1.22
 
-run-konsole:           ## Launch the Konsole interactive client
-	go run $(KONSOLE_CMD)
+require (
+	github.com/chzyer/readline v1.5.1
+	github.com/getsentry/sentry-go v0.27.0
+	github.com/klauspost/compress v1.17.8
+	github.com/spf13/cobra v1.8.0
+	go.uber.org/zap v1.27.0
+)
 
-clean:                 ## Remove build artefacts
-	rm -rf $(BUILD_DIR) coverage.out coverage.html
-
-help:                  ## Show this help
-	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
-		awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
+require (
+	github.com/inconshreveable/mousetrap v1.1.0 // indirect
+	github.com/spf13/pflag v1.0.5 // indirect
+	go.uber.org/multierr v1.11.0 // indirect
+	golang.org/x/sys v0.18.0 // indirect
+	golang.org/x/text v0.14.0 // indirect
+)
